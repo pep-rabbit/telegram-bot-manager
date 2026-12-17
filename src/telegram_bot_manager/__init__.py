@@ -11,16 +11,17 @@ from telegram_bot_manager.core.logger import load_logger
 
 log = logging.getLogger(__name__)
 
+
 async def main() -> None:
     log.info("Starting bot...")
 
     if token := getenv("BOT_TOKEN"):
         bot = Bot(
-            token=token, 
+            token=token,
             session=AiohttpSession(
                 json_loads=orjson.loads,
-                json_dumps=lambda data: orjson.dumps(data).decode()
-            )
+                json_dumps=lambda data: orjson.dumps(data).decode(),
+            ),
         )
         await Dispatcher().start_polling(bot)
     else:
@@ -28,6 +29,7 @@ async def main() -> None:
         raise RuntimeError("BOT_TOKEN is not set")
 
     log.info("Bot stopped.")
+
 
 def run() -> None:
     load_dotenv()

@@ -11,8 +11,7 @@ def load_logger() -> None:
     console_handler.setLevel(logging.INFO)
 
     formatter = logging.Formatter(
-        '[%(levelname)-8s] %(message)s',
-        datefmt='%Y-%m-%d|%H:%M:%S'
+        "[%(levelname)-8s] %(message)s", datefmt="%Y-%m-%d|%H:%M:%S"
     )
     console_handler.setFormatter(formatter)
 
@@ -20,12 +19,14 @@ def load_logger() -> None:
 
     Path("./logs").mkdir(parents=True, exist_ok=True)
 
-    file_handler = RotatingFileHandler("logs/app.log", maxBytes=1024*1024*1024, backupCount=5)
+    file_handler = RotatingFileHandler(
+        "logs/app.log", maxBytes=1024 * 1024 * 1024, backupCount=5
+    )
     file_handler.setLevel(logging.DEBUG)
 
     formatter = logging.Formatter(
-        '[%(asctime)s|%(levelname)-8s] <-> (%(name)s|%(lineno)d) %(message)s',
-        datefmt='%Y-%m-%d|%H:%M:%S'
+        "[%(asctime)s|%(levelname)-8s] <-> (%(name)s|%(lineno)d) %(message)s",
+        datefmt="%Y-%m-%d|%H:%M:%S",
     )
     file_handler.setFormatter(formatter)
 
