@@ -1,33 +1,77 @@
-import logging
+import shutil
+from compression import zstd
+from logging.config import dictConfig
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from telegram_bot_manager.core.config import settings
+
+DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
+
+
+class CompressionRotatingFileHandler(RotatingFileHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.namer = self._zstd_namer
+        self.rotator = self._zstd_rotator
+
+    @staticmethod
+    def _zstd_namer(default_name: str) -> str:
+        return f"{default_name}.zstd"
+
+    @staticmethod
+    def _zstd_rotator(source: str, dest: str) -> None:
+        src = Path(source)
+        tmp = Path(f"{dest}.tmp")
+
+        try:
+            with src.open("rb") as f_in, zstd.open(tmp, "wb", level=3) as f_out:
+                shutil.copyfileobj(f_in, f_out, length=1024 * 1024)
+            tmp.replace(dest)
+            src.unlink(missing_ok=True)
+        except Exception:
+            tmp.unlink(missing_ok=True)
+            raise
+
+
+CONFIG = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "console": {
+            "format": "%(message)s",
+            "datefmt": DATE_FORMAT,
+        },
+        "file": {
+            "format": "[%(asctime)s|%(levelname)-8s] (%(name)s:%(funcName)s:%(lineno)d) %(message)s",
+            "datefmt": DATE_FORMAT,
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "rich.logging.RichHandler",
+            "level": settings.logger.level,
+            "formatter": "console",
+            "rich_tracebacks": True,
+            "markup": True,
+        },
+        "file": {
+            "class": "telegram_bot_manager.core.logger.CompressionRotatingFileHandler",
+            "level": "DEBUG",
+            "formatter": "file",
+            "filename": settings.logger.dir / settings.logger.file,
+            "maxBytes": settings.logger.max_bytes,
+            "backupCount": settings.logger.backup_count,
+            "encoding": "utf-8",
+        },
+    },
+    "loggers": {
+        "aiogram": {"level": "WARNING"},
+    },
+    "root": {"level": "INFO", "handlers": ["console", "file"]},
+}
+
 
 def load_logger() -> None:
-    logger = logging.getLogger()
-    logger.setLevel(logging.DEBUG)
-
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.INFO)
-
-    formatter = logging.Formatter(
-        "[%(levelname)-8s] %(message)s", datefmt="%Y-%m-%d|%H:%M:%S"
-    )
-    console_handler.setFormatter(formatter)
-
-    logger.addHandler(console_handler)
-
-    Path("./logs").mkdir(parents=True, exist_ok=True)
-
-    file_handler = RotatingFileHandler(
-        "logs/app.log", maxBytes=1024 * 1024 * 1024, backupCount=5
-    )
-    file_handler.setLevel(logging.DEBUG)
-
-    formatter = logging.Formatter(
-        "[%(asctime)s|%(levelname)-8s] <-> (%(name)s|%(lineno)d) %(message)s",
-        datefmt="%Y-%m-%d|%H:%M:%S",
-    )
-    file_handler.setFormatter(formatter)
-
-    logger.addHandler(file_handler)
+    settings.logger.dir.mkdir(parents=True, exist_ok=True)
+    dictConfig(CONFIG)
