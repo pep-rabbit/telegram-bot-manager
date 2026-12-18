@@ -67,6 +67,7 @@ CONFIG = {
     },
     "loggers": {
         "aiogram": {"level": "WARNING"},
+        "sqlalchemy": {"level": "WARNING"},
     },
     "root": {"level": "INFO", "handlers": ["console", "file"]},
 }
