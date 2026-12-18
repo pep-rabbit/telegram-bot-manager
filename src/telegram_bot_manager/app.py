@@ -2,36 +2,39 @@ import asyncio
 import logging
 
 from aiogram import Bot, Dispatcher
-from dotenv import load_dotenv
+from dishka.integrations.aiogram import setup_dishka
 
-from telegram_bot_manager.core.config import settings
-from telegram_bot_manager.core.logger import load_logger
-from telegram_bot_manager.database import init_db
-
-log = logging.getLogger(__name__)
+from telegram_bot_manager.core.config import Settings
+from telegram_bot_manager.core.di import create_container
 
 
 async def main() -> None:
-    log.info("Starting bot...")
-    log.info("Bot settings: %s", settings.model_dump())
-    try:
-        bot = Bot(settings.bot_token.get_secret_value())
-        dispatcher = Dispatcher()
+    async with create_container() as container:
+        settings = await container.get(Settings)
+        log = await container.get(logging.Logger)
 
-        await dispatcher.start_polling(bot)
-    except Exception:
-        log.critical("Error occurred while running the bot", exc_info=True)
-        raise
+        log.info("Starting bot...")
+        log.info("Bot settings: %s", settings.model_dump())
+        try:
+            bot = await container.get(Bot)
+            dispatcher = await container.get(Dispatcher)
 
-    log.info("Bot stopped.")
+            setup_dishka(container=container, router=dispatcher, auto_inject=True)
+
+            await dispatcher.start_polling(bot)
+        except Exception:
+            log.critical("Error occurred while running the bot", exc_info=True)
+            raise
+
+        log.info("Bot stopped.")
 
 
 def run() -> None:
-    load_dotenv()
-    load_logger()
-    init_db()
-
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        log.info("Bot interrupted by user")
+        print("Bot stopped by user.")
+
+
+if __name__ == "__main__":
+    run()
