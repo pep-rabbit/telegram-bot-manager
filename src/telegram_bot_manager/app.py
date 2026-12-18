@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 
 from telegram_bot_manager.core.config import settings
 from telegram_bot_manager.core.logger import load_logger
+from telegram_bot_manager.database import init_db
 
 log = logging.getLogger(__name__)
 
@@ -16,10 +17,6 @@ async def main() -> None:
     try:
         bot = Bot(settings.bot_token.get_secret_value())
         dispatcher = Dispatcher()
-
-        @dispatcher.message()
-        async def echo(message):
-            await message.answer(message.text)
 
         await dispatcher.start_polling(bot)
     except Exception:
@@ -32,6 +29,7 @@ async def main() -> None:
 def run() -> None:
     load_dotenv()
     load_logger()
+    init_db()
 
     try:
         asyncio.run(main())
