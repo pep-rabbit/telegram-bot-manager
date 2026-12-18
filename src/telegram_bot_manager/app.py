@@ -1,35 +1,39 @@
 import asyncio
 import logging
 
+from aiogram import Bot, Dispatcher
 from dotenv import load_dotenv
 
-from telegram_bot_manager.core.config import ConfigError, Settings
-from telegram_bot_manager.core.factory import create_bot, create_dispatcher
+from telegram_bot_manager.core.config import settings
 from telegram_bot_manager.core.logger import load_logger
 
 log = logging.getLogger(__name__)
 
 
 async def main() -> None:
+    log.info("Starting bot...")
+    log.info("Bot settings: %s", settings.model_dump())
     try:
-        settings = Settings.from_env()
-    except ConfigError:
-        log.critical("Invalid configuration", exc_info=True)
+        bot = Bot(settings.bot_token.get_secret_value())
+        dispatcher = Dispatcher()
+
+        @dispatcher.message()
+        async def echo(message):
+            await message.answer(message.text)
+
+        await dispatcher.start_polling(bot)
+    except Exception:
+        log.critical("Error occurred while running the bot", exc_info=True)
         raise
 
-    bot = create_bot(settings)
-    dispatcher = create_dispatcher()
-
-    log.info("Starting bot...")
-    try:
-        await dispatcher.start_polling(bot)
-    finally:
-        await bot.session.close()
-        log.info("Bot stopped.")
+    log.info("Bot stopped.")
 
 
 def run() -> None:
     load_dotenv()
     load_logger()
 
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        log.info("Bot interrupted by user")
